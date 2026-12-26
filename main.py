@@ -1,42 +1,19 @@
-from playwright.sync_api import sync_playwright
+from validators import validate_track_number
+from tracking import get_tracking_status
 
-track_number = input("Введите трек-номер: ")
+track_number = input("Введите трек-номер: ").strip()
 
-with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
-    page = browser.new_page()
+if not validate_track_number(track_number):
+    print("Ошибка: некорректный трек-номер.")
+    exit()
+result = get_tracking_status(track_number)
 
-    page.goto("https://www.cse.ru/mow/track/")
-
-    field = page.get_by_placeholder("Введите номер заказа")
-
-    field.fill(track_number)
-
-    field.press("Enter")
-    page.get_by_text("Статус доставки", exact=False).first.wait_for()
-
-    text = page.locator("body").inner_text()
-
-    lines = text.splitlines()
-
-    for index, line in enumerate(lines):
-        if line.strip() == "Откуда":
-            sender_city = lines[index + 1].strip()
-            sender_date = lines[index + 2].strip()
-
-        if line.strip() == "Куда":
-            receiver_city = lines[index + 1].strip()
-            receiver_date = lines[index + 2].strip()
-
-        if line.strip() == "Статус доставки":
-            status = lines[index + 1].strip()
-            break
-
-    print("Номер заказа:", track_number)
-    print("Город отправления:", sender_city)
-    print("Дата отправления:", sender_date)
-    print("Город получения:", receiver_city)
-    print("Дата получения:", receiver_date)
-    print("Статус доставки:", status)
-
-    browser.close()
+if result is None:
+    print("Не удалось получить статус. Проверьте номер или повторите позже.")
+    exit()
+print("Номер заказа:", result["track_number"])
+print("Город отправления:", result["sender_city"])
+print("Дата отправления:", result["sender_date"])
+print("Город получения:", result["receiver_city"])
+print("Дата получения:", result["receiver_date"])
+print("Статус доставки:", result["status"])
